@@ -370,6 +370,30 @@ export default function NotificationModal({
       }, 500);
     });
 
+    socket.on("newLead", (data) => {
+      // push into list + toast
+      pushNotification({
+        type: "lead", // We will use default BellRing icon for this
+        title: `New ${data.submissionType === 'bulkorder' ? 'Bulk Order' : 'Lead'}`,
+        message: `from ${data.fullName || 'someone'} - ${data.email || ''}`,
+        meta: data,
+      });
+
+      tryRing();
+
+      setTimeout(() => {
+        if (notifications.length >= 0) startRepeatingRings();
+      }, 1000);
+
+      setTimeout(() => {
+        showBrowserNotification(
+          `📝 New ${data.submissionType === 'bulkorder' ? 'Bulk Order' : 'Lead'} Received!`,
+          `from ${data.fullName} - ${data.email}`,
+          `${window.location.origin}/leads?id=${data.leadId}`
+        );
+      }, 500);
+    });
+
     socket.on("ordersUpdate", (payload) => {
       if (Array.isArray(payload?.orders)) {
         pushNotification({
