@@ -13,3 +13,4 @@ export const updateOrderStatus = (orderId, status) => {
 
 export const getUnreadOrders = () => api.get(`${BASE_PATH}/unread`);
 export const markOrderAsRead = (id) => api.patch(`${BASE_PATH}/${id}/read`);
+export const verifyOrderPayment = (id, data = {}) => api.patch(`${BASE_PATH}/${id}/verify-payment`, data);

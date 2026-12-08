@@ -420,9 +420,26 @@ export default function TransactionList() {
                     {txn.status}
                   </td>
                   <td className="p-3">
-                    <div>{txn.paymentMethod || "N/A"}</div>
+                    <div className="flex items-center gap-1.5">
+                      <span>{txn.paymentMethod || "N/A"}</span>
+                      {txn.paymentStatus && (
+                        <span
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full capitalize ${
+                            txn.paymentStatus === "paid"
+                              ? "bg-green-100 text-green-700"
+                              : txn.paymentStatus === "awaiting_verification"
+                              ? "bg-amber-100 text-amber-700"
+                              : txn.paymentStatus === "failed"
+                              ? "bg-red-100 text-red-700"
+                              : "bg-gray-100 text-gray-600"
+                          }`}
+                        >
+                          {txn.paymentStatus.replace("_", " ")}
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-gray-500">
-                      {txn.paymentDate || "N/A"}
+                      {txn.paymentDate ? new Date(txn.paymentDate).toLocaleDateString() : "N/A"}
                     </div>
                   </td>
                   <td className="p-3">₹{txn.finalAmount || txn.total || 0}</td>

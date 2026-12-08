@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getOrderById, updateOrderStatus, updateOrder } from "../../api/ordersApi";
+import { getOrderById, updateOrderStatus, verifyOrderPayment } from "../../api/ordersApi";
 import { getProductById } from "../../api/productApi";
 import { ArrowLeft, Check, Pencil, X, ShieldCheck, Loader2 } from "lucide-react"; 
 import { motion, AnimatePresence } from "framer-motion";
@@ -200,22 +200,24 @@ export default function OrderDetailsPage() {
     
     try {
       setOrder(prev => ({ ...prev, _verifying: true }));
-      const res = await updateOrder(order._id, { 
-        paymentStatus: 'paid',
-        paymentDate: new Date()
+      const res = await verifyOrderPayment(order._id, {
+        paymentDate: new Date().toISOString()
       });
       
       if (res.data.success) {
-        setOrder(prev => ({ 
-          ...prev, 
-          paymentStatus: 'paid', 
-          paymentDate: new Date().toISOString() 
+        const updatedOrder = res.data.data || {};
+        setOrder(prev => ({
+          ...prev,
+          paymentStatus: updatedOrder.paymentStatus || 'paid',
+          paymentDate: updatedOrder.paymentDate || new Date().toISOString(),
+          paymentVerifiedAt: updatedOrder.paymentVerifiedAt || new Date().toISOString(),
+          status: updatedOrder.status || prev.status,
         }));
         toast.success("Payment verified successfully!");
       }
     } catch (err) {
       console.error("Verification failed:", err);
-      toast.error("Failed to verify payment");
+      toast.error(err.response?.data?.message || "Failed to verify payment");
     } finally {
       setOrder(prev => ({ ...prev, _verifying: false }));
     }
@@ -470,7 +472,29 @@ export default function OrderDetailsPage() {
                         {order.paymentDate ? new Date(order.paymentDate).toLocaleString() : (order.paymentStatus === 'paid' ? new Date(order.updatedAt).toLocaleString() : "N/A")}
                     </span>
                 </p>
+                {order.razorpayPaymentId && (
+                  <p>
+                    <span className="font-medium text-gray-400">Razorpay Payment ID:</span>{" "}
+                    <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded text-gray-800">{order.razorpayPaymentId}</code>
+                  </p>
+                )}
               </div>
+
+              {order.paymentStatus !== "paid" && order.paymentStatus !== "refunded" && (
+                <div className="mt-4">
+                  <button
+                    onClick={handleVerifyPayment}
+                    disabled={order._verifying}
+                    className="w-full px-4 py-2.5 bg-green-600 text-white rounded-xl font-bold text-sm hover:bg-green-700 disabled:opacity-60 transition-all flex items-center justify-center gap-2"
+                  >
+                    {order._verifying ? (
+                      <><Loader2 className="w-4 h-4 animate-spin" /> Verifying...</>
+                    ) : (
+                      <><ShieldCheck className="w-4 h-4" /> Mark Payment as Paid</>
+                    )}
+                  </button>
+                </div>
+              )}
 
               {order.paymentMethod === "UPI" && order.paymentProof && (
                 <div 

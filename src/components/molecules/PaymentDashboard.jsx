@@ -17,9 +17,10 @@ import {
   CircleX,
   Filter,
   Landmark,
+  RefreshCw,
 } from "lucide-react";
 
-import { getPayments, refundPayment, getSettlements } from "../../api/payment";
+import { getPayments, refundPayment, getSettlements, syncPayments } from "../../api/payment";
 import StatCard from "./StatCard";
 
 const PaymentDashboard = () => {
@@ -35,6 +36,7 @@ const PaymentDashboard = () => {
   });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [selectedTxn, setSelectedTxn] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 100;
@@ -49,13 +51,13 @@ const PaymentDashboard = () => {
 
       const now = new Date();
 
-      // Current month range
-      const firstDayCurrent = new Date(now.getFullYear(), now.getMonth(), 1);
-      const lastDayCurrent = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      // Current month range (start of 1st day through end of last day)
+      const firstDayCurrent = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+      const lastDayCurrent = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
 
-      // Last month range
-      const firstDayLast = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const lastDayLast = new Date(now.getFullYear(), now.getMonth(), 0);
+      // Last month range (start of 1st day through end of last day)
+      const firstDayLast = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0);
+      const lastDayLast = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
 
       // Fetch settlements
       const currentData = await getSettlements(
@@ -65,8 +67,8 @@ const PaymentDashboard = () => {
 
       const lastData = await getSettlements(
         Math.floor(firstDayLast.getTime() / 1000),
-        Math.floor(lastDayCurrent.getTime() / 1000)
-      ); // Corrected to lastDayCurrent
+        Math.floor(lastDayLast.getTime() / 1000)
+      );
 
       // Sum settled amounts
       const sum = (arr) => arr.reduce((acc, s) => acc + (s.amount || 0), 0);
@@ -124,6 +126,24 @@ const PaymentDashboard = () => {
     }
   };
 
+  const handleSyncPayments = async () => {
+    try {
+      setSyncing(true);
+      const res = await syncPayments();
+      if (res.syncedCount > 0) {
+        toast.success(`Synced ${res.syncedCount} paid order(s) from Razorpay`);
+      } else {
+        toast.success(`All ${res.checkedCount || 0} pending orders are up to date`);
+      }
+      await fetchPaymentsAndSettlements();
+    } catch (err) {
+      toast.error("Failed to sync payments with Razorpay");
+      console.error(err);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   // Helper to filter by month
   const filterByMonth = (txns, year, month) => {
     return txns.filter((t) => {
@@ -162,14 +182,25 @@ const PaymentDashboard = () => {
 
   return (
     <div className="md:p-6 space-y-8">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center gap-3">
         <h2 className="text-xl font-semibold sm:mb-4">Payments Details</h2>
-        <button
-          onClick={() => setFiltersOpen((p) => !p)}
-          className="sm:hidden bg-[#F3F6FF] text-[#2E2E62] px-4 py-2 rounded"
-        >
-          <Filter size={16} />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleSyncPayments}
+            disabled={syncing}
+            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            title="Reconcile captured Razorpay payments with pending orders"
+          >
+            <RefreshCw size={15} className={syncing ? "animate-spin" : ""} />
+            {syncing ? "Syncing..." : "Sync Payments"}
+          </button>
+          <button
+            onClick={() => setFiltersOpen((p) => !p)}
+            className="sm:hidden bg-[#F3F6FF] text-[#2E2E62] px-4 py-2 rounded"
+          >
+            <Filter size={16} />
+          </button>
+        </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {loading ? (
@@ -476,7 +507,7 @@ const PaymentDashboard = () => {
                 <DetailItem
                   icon={<User size={18} />}
                   label="Customer"
-                  value={`${selectedTxn.notes.name || "Name not mentioned"} (${
+                  value={`${selectedTxn.notes?.name || "Name not mentioned"} (${
                     selectedTxn.email || "-"
                   })`}
                 />
