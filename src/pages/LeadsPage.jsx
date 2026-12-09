@@ -3,6 +3,14 @@ import { getLeads, updateLeadStatus } from '../api/leadsApi';
 import toast from 'react-hot-toast';
 import { Search, Download, ChevronLeft, ChevronRight, Eye, X } from 'lucide-react';
 import authApi from '../api/authApi';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select';
 
 export default function LeadsPage() {
   const [leads, setLeads] = useState([]);
@@ -76,7 +84,7 @@ export default function LeadsPage() {
       if (response.data && response.data.data) {
         const rows = response.data.data;
         if (rows.length === 0) {
-          toast.info('No data to export');
+          toast('No data to export');
           return;
         }
 
@@ -154,16 +162,22 @@ export default function LeadsPage() {
           />
         </div>
         
-        <select
+        <Select
           value={status}
-          onChange={e => { setStatus(e.target.value); setPage(1); }}
-          className="border border-gray-200 rounded-lg px-4 py-2 focus:outline-none focus:border-[#1B5E20] bg-white"
+          onValueChange={(val) => { setStatus(val); setPage(1); }}
         >
-          <option value="all">All Statuses</option>
-          <option value="new">New</option>
-          <option value="contacted">Contacted</option>
-          <option value="converted">Converted</option>
-        </select>
+          <SelectTrigger className="h-10 w-[160px] rounded-lg border-gray-200 focus:border-[#1B5E20] focus:ring-[#1B5E20]/20">
+            <SelectValue placeholder="All Statuses" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="new">New</SelectItem>
+              <SelectItem value="contacted">Contacted</SelectItem>
+              <SelectItem value="converted">Converted</SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
 
         <div className="flex items-center gap-2">
           <input
@@ -225,19 +239,27 @@ export default function LeadsPage() {
                       {new Date(lead.createdAt).toLocaleDateString()}
                     </td>
                     <td className="px-6 py-4">
-                      <select
+                      <Select
                         value={lead.status}
-                        onChange={(e) => handleStatusChange(lead._id, e.target.value)}
-                        className={`text-xs font-bold rounded-full px-2 py-1 border-0 ${
-                          lead.status === 'new' ? 'bg-green-100 text-green-700' :
-                          lead.status === 'contacted' ? 'bg-yellow-100 text-yellow-700' :
-                          'bg-gray-100 text-gray-700'
-                        } cursor-pointer outline-none focus:ring-2`}
+                        onValueChange={(val) => handleStatusChange(lead._id, val)}
                       >
-                        <option value="new">New</option>
-                        <option value="contacted">Contacted</option>
-                        <option value="converted">Converted</option>
-                      </select>
+                        <SelectTrigger
+                          className={`h-7 w-[125px] text-xs font-bold rounded-full px-3 py-0 border-0 ${
+                            lead.status === 'new' ? 'bg-green-100 text-green-700' :
+                            lead.status === 'contacted' ? 'bg-yellow-100 text-yellow-700' :
+                            'bg-gray-100 text-gray-700'
+                          }`}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="new">New</SelectItem>
+                            <SelectItem value="contacted">Contacted</SelectItem>
+                            <SelectItem value="converted">Converted</SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
                     </td>
                     <td className="px-6 py-4">
                       <button 

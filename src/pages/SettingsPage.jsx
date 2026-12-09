@@ -2,6 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { getSettings, updateSettings } from '../api/settingsApi';
 import { toast } from 'react-hot-toast';
 import { CreditCard, QrCode, Save, Loader2, Info, Mail, Truck, Gift } from 'lucide-react';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '../components/ui/select';
 
 export default function SettingsPage() {
     const [settings, setSettings] = useState({
@@ -383,24 +391,30 @@ export default function SettingsPage() {
                                                     />
                                                 </td>
                                                 <td className="py-3 px-1">
-                                                    <select
+                                                    <Select
                                                         value={offer.type}
-                                                        onChange={(e) => {
+                                                        onValueChange={(val) => {
                                                             const newOffers = [...settings.wheelOffers];
-                                                            newOffers[index].type = e.target.value;
-                                                            if (e.target.value === 'none') {
+                                                            newOffers[index].type = val;
+                                                            if (val === 'none') {
                                                                 newOffers[index].value = 0;
                                                                 newOffers[index].couponCode = "";
                                                                 newOffers[index].maxDiscount = 0;
                                                             }
                                                             setSettings({ ...settings, wheelOffers: newOffers });
                                                         }}
-                                                        className="w-full h-8 border rounded px-1.5 focus:ring-1 focus:ring-green-500 outline-none text-xs bg-white"
                                                     >
-                                                        <option value="none">None</option>
-                                                        <option value="percentage">Percentage (%)</option>
-                                                        <option value="flat">Flat (₹)</option>
-                                                    </select>
+                                                        <SelectTrigger className="h-8 min-w-[125px] rounded px-2 text-xs focus:border-green-500 focus:ring-green-500/20">
+                                                            <SelectValue placeholder="Type" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectGroup>
+                                                                <SelectItem value="none">None</SelectItem>
+                                                                <SelectItem value="percentage">Percentage (%)</SelectItem>
+                                                                <SelectItem value="flat">Flat (₹)</SelectItem>
+                                                            </SelectGroup>
+                                                        </SelectContent>
+                                                    </Select>
                                                 </td>
                                                 <td className="py-3 px-1">
                                                     <input

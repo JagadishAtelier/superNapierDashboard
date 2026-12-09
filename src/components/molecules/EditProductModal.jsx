@@ -1,4 +1,12 @@
 import { useEffect, useState } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 
 export default function EditProductModal({ isOpen, onClose, product, onSave }) {
   const [formData, setFormData] = useState({
@@ -87,15 +95,22 @@ export default function EditProductModal({ isOpen, onClose, product, onSave }) {
           </div>
           <div>
             <label className="text-sm font-medium block mb-1">Status</label>
-            <select
-              name="status"
+            <Select
               value={formData.status}
-              onChange={handleChange}
-              className="w-full border px-3 py-2 rounded text-sm"
+              onValueChange={(val) =>
+                setFormData((prev) => ({ ...prev, status: val }))
+              }
             >
-              <option>Active</option>
-              <option>Inactive</option>
-            </select>
+              <SelectTrigger className="h-10 w-full rounded text-sm">
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="Active">Active</SelectItem>
+                  <SelectItem value="Inactive">Inactive</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           </div>
         </div>
         <div className="mt-5 flex justify-end gap-2">

@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import toast from "react-hot-toast";
 import { uploadToCloudinary } from "../../api/imageUpload";
 
 export default function CreateCategoryModal({ open, onClose, onCreate }) {
@@ -41,7 +42,7 @@ export default function CreateCategoryModal({ open, onClose, onCreate }) {
   // Submit full category with subcategories
   const handleSubmit = async () => {
     if (!formData.name.trim()) {
-      alert("Category names are required");
+      toast.error("Category name is required");
       return;
     }
 
@@ -72,7 +73,7 @@ export default function CreateCategoryModal({ open, onClose, onCreate }) {
       onClose();
     } catch (error) {
       console.error("Upload failed:", error);
-      alert("Failed to upload image.");
+      toast.error("Failed to upload image.");
     } finally {
       setLoading(false);
     }

@@ -6,6 +6,14 @@ import RegionSalesCard from './RegionSalesCard';
 import NewOrdersList from '../../components/molecules/NewOrdersList';
 import { getDashboard } from '../../api/dashboardApi';
 import toast from 'react-hot-toast';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '../../components/ui/select';
 
 const StatCard = ({ title, value, change, trend, chartColor, bgColor, textColor = "text-white", loading, label }) => {
     return (
@@ -62,16 +70,24 @@ const NewDashboard = () => {
             setLoading(true);
             try {
                 const response = await getDashboard(range, controller.signal);
-                if (response.success) {
+                if (!controller.signal.aborted && response.success) {
                     setDashboardData(response.data);
                 }
             } catch (error) {
-                if (error.name !== 'AbortError') {
+                const isCanceled =
+                    controller.signal.aborted ||
+                    error?.name === 'AbortError' ||
+                    error?.name === 'CanceledError' ||
+                    error?.code === 'ERR_CANCELED';
+
+                if (!isCanceled) {
                     console.error("Error fetching dashboard stats:", error);
                     toast.error("Failed to load dashboard statistics");
                 }
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             }
         };
 
@@ -125,19 +141,22 @@ const NewDashboard = () => {
                     <h1 className="text-2xl font-black text-gray-900 uppercase tracking-tight">Business Dashboard</h1>
                     <p className="text-gray-500 text-sm font-medium">Real-time agricultural sales performance & analysis</p>
                 </div>
-                <div className="flex items-center gap-2 bg-gray-50 px-4 py-2.5 rounded-2xl border border-gray-100">
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Date Filter:</span>
-                    <select 
-                        value={range} 
-                        onChange={(e) => setRange(e.target.value)}
-                        className="bg-transparent border-none text-sm font-extrabold text-gray-800 outline-none cursor-pointer pr-4"
-                    >
-                        <option value="7">Last 7 Days</option>
-                        <option value="30">Last 30 Days</option>
-                        <option value="90">Last 90 Days</option>
-                        <option value="this_month">This Month</option>
-                        <option value="all">All Time</option>
-                    </select>
+                <div className="flex items-center gap-2 bg-gray-50 px-4 py-1.5 rounded-2xl border border-gray-100">
+                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap">Date Filter:</span>
+                    <Select value={range} onValueChange={setRange}>
+                        <SelectTrigger className="h-8 w-[145px] border-none bg-transparent px-2 text-sm font-extrabold text-gray-800 shadow-none focus:ring-0">
+                            <SelectValue placeholder="Select range" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectItem value="7">Last 7 Days</SelectItem>
+                                <SelectItem value="30">Last 30 Days</SelectItem>
+                                <SelectItem value="90">Last 90 Days</SelectItem>
+                                <SelectItem value="this_month">This Month</SelectItem>
+                                <SelectItem value="all">All Time</SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
                 </div>
             </div>
 
@@ -149,7 +168,7 @@ const NewDashboard = () => {
                             <StatCard key={index} {...item} loading={loading} />
                         ))}
                     </div>
-                    
+
                     <div className="transform transition-all duration-300 hover:translate-y-[-2px]">
                         <SalesChart data={dashboardData?.salesTrend || []} />
                     </div>
@@ -158,7 +177,7 @@ const NewDashboard = () => {
                         <NewOrdersList />
                     </div>
                 </div>
-                
+
                 <div className='lg:w-1/3 space-y-6 flex flex-col'>
                     <div className="transform transition-all duration-300 hover:translate-y-[-2px]">
                         <RegionSalesCard data={dashboardData?.regionSales || []} loading={loading} />
@@ -172,4 +191,4 @@ const NewDashboard = () => {
     );
 };
 
-export default NewDashboard;
+export default NewDashboard;

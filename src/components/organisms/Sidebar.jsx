@@ -1,12 +1,9 @@
 import { useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import image from "../../assets/ik-white.svg";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   ShoppingBag,
   BarChart2,
-  Star,
-  LucideShoppingCart,
   ChevronLeft,
   ChevronRight,
   IndianRupee,
@@ -15,7 +12,9 @@ import {
   FileText,
   Settings,
   Globe,
-  Inbox
+  Inbox,
+  MapPin,
+  Megaphone,
 } from "lucide-react";
 
 export default function Sidebar({ setSidebarOpen }) {
@@ -36,15 +35,16 @@ export default function Sidebar({ setSidebarOpen }) {
   return (
     <aside
       className={`${collapsed ? "sm:w-20" : "sm:w-56"
-        } w-80 bg-[#0a2613] text-white h-full p-6 pe-0 transition-[width] duration-300 ease-in-out relative select-none`}
+        } w-80 bg-[#0a2613] text-white h-full p-6 pe-0 transition-[width] duration-300 ease-in-out relative select-none flex flex-col`}
     >
       {/* Logo */}
       <div
-        className={`mb-10 px-1 flex items-center gap-2 ${collapsed ? "justify-center" : "px-5"
+        className={`mb-8 px-1 flex items-center gap-2 shrink-0 ${collapsed ? "justify-center" : "px-5"
           }`}
       >
-        <a
-          href="/"
+        <Link
+          to="/"
+          onClick={handleNavClick}
           className="text-2xl font-bold transition-all duration-300 ease-in-out select-text"
         >
           <img
@@ -55,25 +55,25 @@ export default function Sidebar({ setSidebarOpen }) {
               }`}
             alt="Logo"
           />
-        </a>
+        </Link>
         {/* Toggle Button */}
         <button
           onClick={() => setCollapsed(!collapsed)}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute bottom-14 -right-3 transition-all duration-300 ease-in-out hidden lg:block bg-[#fdc700] text-[#0a2613] p-1 rounded-full shadow-md"
+          className="absolute bottom-14 -right-3 transition-all duration-300 ease-in-out hidden lg:block bg-[#fdc700] text-[#0a2613] p-1 rounded-full shadow-md z-10"
         >
           {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
         </button>
       </div>
 
       {/* Navigation */}
-      <nav className="space-y-4">
+      <nav className="space-y-3 overflow-hidden flex-1 pr-0 pb-6">
         {/* Dashboard */}
         <NavLink
           to="/"
           onClick={handleNavClick}
           className={({ isActive }) =>
-            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-5"
+            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-4"
             } py-3 rounded-[13px] rounded-tr-[0px] rounded-br-[0px] transition relative ${isActive
               ? "text-[#0a2613] font-medium active-tab active-tab-bg"
               : "hover:bg-[#fafcf8] hover:text-[#0a2613]"
@@ -89,7 +89,7 @@ export default function Sidebar({ setSidebarOpen }) {
         <div>
           <button
             onClick={() => setProductOpen(!productOpen)}
-            className={`w-full flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-5"
+            className={`w-full flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-4"
               } py-3 rounded-[13px] rounded-tr-[0px] rounded-br-[0px] transition ${(isProductActive || productOpen) && !collapsed
                 ? "text-[#0a2613] font-medium bg-[#fafcf8]"
                 : "hover:bg-[#fafcf8] hover:text-[#0a2613]"
@@ -155,7 +155,7 @@ export default function Sidebar({ setSidebarOpen }) {
           to="/orders"
           onClick={handleNavClick}
           className={({ isActive }) =>
-            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-5"
+            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-4"
             } py-3 rounded-[13px] rounded-tr-[0px] rounded-br-[0px] transition relative ${isActive
               ? "text-[#0a2613] font-medium active-tab active-tab-bg"
               : "hover:bg-[#fafcf8] hover:text-[#0a2613]"
@@ -168,11 +168,11 @@ export default function Sidebar({ setSidebarOpen }) {
         </NavLink>
 
         {/* Payments */}
-        {/* <NavLink
+        <NavLink
           to="/payments"
           onClick={handleNavClick}
           className={({ isActive }) =>
-            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-5"
+            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-4"
             } py-3 rounded-[13px] rounded-tr-[0px] rounded-r-[0px] transition relative ${isActive
               ? "text-[#0a2613] font-medium active-tab active-tab-bg"
               : "hover:bg-[#fafcf8] hover:text-[#0a2613]"
@@ -182,13 +182,13 @@ export default function Sidebar({ setSidebarOpen }) {
         >
           <IndianRupee />
           {!collapsed && <span>Payments</span>}
-        </NavLink> */}
+        </NavLink>
         {/* Blog */}
         <NavLink
           to="/Blogs"
           onClick={handleNavClick}
           className={({ isActive }) =>
-            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-5"
+            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-4"
             } py-3 rounded-[13px] rounded-tr-[0px] rounded-r-[0px] transition relative ${isActive
               ? "text-[#0a2613] font-medium active-tab active-tab-bg"
               : "hover:bg-[#fafcf8] hover:text-[#0a2613]"
@@ -205,7 +205,7 @@ export default function Sidebar({ setSidebarOpen }) {
           to="/cms/pages"
           onClick={handleNavClick}
           className={({ isActive }) =>
-            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-5"
+            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-4"
             } py-3 rounded-[13px] rounded-tr-[0px] rounded-r-[0px] transition relative ${isActive
               ? "text-[#0a2613] font-medium active-tab active-tab-bg"
               : "hover:bg-[#fafcf8] hover:text-[#0a2613]"
@@ -222,7 +222,7 @@ export default function Sidebar({ setSidebarOpen }) {
           to="/leads"
           onClick={handleNavClick}
           className={({ isActive }) =>
-            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-5"
+            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-4"
             } py-3 rounded-[13px] rounded-tr-[0px] rounded-br-[0px] transition relative ${isActive
               ? "text-[#0a2613] font-medium active-tab active-tab-bg"
               : "hover:bg-[#fafcf8] hover:text-[#0a2613]"
@@ -234,12 +234,46 @@ export default function Sidebar({ setSidebarOpen }) {
           {!collapsed && <span>Leads</span>}
         </NavLink>
 
+        {/* Distribution Map */}
+        {/* <NavLink
+          to="/distribution-map"
+          onClick={handleNavClick}
+          className={({ isActive }) =>
+            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-4"
+            } py-3 rounded-[13px] rounded-tr-[0px] rounded-r-[0px] transition relative ${isActive
+              ? "text-[#0a2613] font-medium active-tab active-tab-bg"
+              : "hover:bg-[#fafcf8] hover:text-[#0a2613]"
+            }`
+          }
+          title={collapsed ? "Distribution Map" : undefined}
+        >
+          <MapPin />
+          {!collapsed && <span>Map</span>}
+        </NavLink> */}
+
+        {/* Marketing & Coupons */}
+        {/* <NavLink
+          to="/marketing"
+          onClick={handleNavClick}
+          className={({ isActive }) =>
+            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-4"
+            } py-3 rounded-[13px] rounded-tr-[0px] rounded-r-[0px] transition relative ${isActive
+              ? "text-[#0a2613] font-medium active-tab active-tab-bg"
+              : "hover:bg-[#fafcf8] hover:text-[#0a2613]"
+            }`
+          }
+          title={collapsed ? "Marketing & Coupons" : undefined}
+        >
+          <Megaphone />
+          {!collapsed && <span>Marketing</span>}
+        </NavLink> */}
+
         {/* Settings */}
         <NavLink
           to="/settings"
           onClick={handleNavClick}
           className={({ isActive }) =>
-            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-5"
+            `flex items-center gap-2 ${collapsed ? "justify-center" : "ps-3 pe-4"
             } py-3 rounded-[13px] rounded-tr-[0px] rounded-br-[0px] transition relative ${isActive
               ? "text-[#0a2613] font-medium active-tab active-tab-bg"
               : "hover:bg-[#fafcf8] hover:text-[#0a2613]"

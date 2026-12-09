@@ -3,6 +3,7 @@ import { Send, Bell, Loader2, RotateCcw, RefreshCcw, User, BellIcon, Plus, Edit2
 
 import StatCard from "../components/molecules/StatCard";
 import { toast } from "react-hot-toast";
+import api from "../api/authApi";
 
 // coupon API (make sure path matches your project)
 import {
@@ -44,36 +45,30 @@ export default function PushNotificationManager() {
   });
   const [editingCouponId, setEditingCouponId] = useState(null);
 
-  const API_URL = import.meta.env.VITE_API_BASE_URL;
-
-  // Fetch Stats (original)
+  // Fetch Stats (authenticated admin)
   const fetchStats = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/api/notifications/stats`);
-      if (!res.ok) throw new Error("Failed to fetch stats");
-      const data = await res.json();
-      setStats(data);
+      const res = await api.get("/notifications/stats");
+      setStats(res.data || { totalSubscribers: 0, visitedViaPush: 0 });
     } catch (err) {
       console.error(err);
-      toast.error("Something went wrong");
+      toast.error(err.response?.data?.message || "Failed to fetch notification stats");
     }
-  }, [API_URL]);
+  }, []);
 
-  // Fetch History (original)
+  // Fetch History (authenticated admin)
   const fetchHistory = useCallback(async () => {
     setHistoryLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/notifications/history`);
-      if (!res.ok) throw new Error("Failed to fetch history");
-      const data = await res.json();
-      setHistory(data || []);
+      const res = await api.get("/notifications/history");
+      setHistory(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error("Failed to fetch history", err);
-      toast.error("Something went wrong");
+      toast.error(err.response?.data?.message || "Failed to fetch notification history");
     } finally {
       setHistoryLoading(false);
     }
-  }, [API_URL]);
+  }, []);
 
   useEffect(() => {
     fetchStats();
@@ -83,7 +78,7 @@ export default function PushNotificationManager() {
   }, [fetchStats, fetchHistory]);
 
   // -------------------------
-  // Notifications: existing handlers (unchanged)
+  // Notifications: authenticated handlers
   // -------------------------
   const handleSendNotification = async () => {
     if (!title.trim() || !body.trim()) {
@@ -95,55 +90,34 @@ export default function PushNotificationManager() {
     setFormResponseMsg("");
 
     try {
-      const res = await fetch(`${API_URL}/api/notifications/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, body, scheduleSunday }),
-      });
-
-      const data = await res.json();
-      if (res.ok) {
-        toast.success("Notification sent successfully!");
-        setTitle("");
-        setBody("");
-        setScheduleSunday(false);
-        fetchHistory();
-        fetchStats();
-      } else {
-        toast.error("Something went wrong");
-      }
+      await api.post("/notifications/send", { title, body, scheduleSunday });
+      toast.success("Notification sent successfully!");
+      setTitle("");
+      setBody("");
+      setScheduleSunday(false);
+      fetchHistory();
+      fetchStats();
     } catch (error) {
       console.error("Send error:", error);
-      toast.error("Something went wrong");
+      toast.error(error.response?.data?.error || error.response?.data?.message || "Failed to send notification");
     } finally {
       setLoading(false);
     }
   };
 
   const handleResend = async (item) => {
-    if (!confirm(`Are you sure you want to resend "${item.title}"?`)) return;
+    if (!window.confirm(`Are you sure you want to resend "${item.title}"?`)) return;
 
     setLoading(true);
 
     try {
-      const res = await fetch(`${API_URL}/api/notifications/resend/${item._id}`, {
-        method: "POST",
-      });
-      const data = await res.json();
-      if (res.ok) {
-        toast.success("Notification sent successfully!");
-        fetchHistory();
-        fetchStats();
-      } else {
-        toast({
-          title: "Error",
-          description: data.error || "Failed to resend notification.",
-          variant: "destructive",
-        });
-      }
+      await api.post(`/notifications/resend/${item._id}`);
+      toast.success("Notification resent successfully!");
+      fetchHistory();
+      fetchStats();
     } catch (err) {
       console.error(err);
-      toast.error("Something went wrong");
+      toast.error(err.response?.data?.error || err.response?.data?.message || "Failed to resend notification");
     } finally {
       setLoading(false);
     }

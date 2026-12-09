@@ -19,6 +19,14 @@ import {
   ChevronUp,
   Info
 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
 
 export default function PageCms() {
   const [activePage, setActivePage] = useState("about"); // "about" or "partnership"
@@ -653,18 +661,24 @@ export default function PageCms() {
                             </div>
                             <div className="w-1/4">
                               <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1">Icon Name</label>
-                              <select
+                              <Select
                                 value={stat.iconName}
-                                onChange={(e) => handleArrayChange("stats", i, "iconName", e.target.value)}
-                                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs focus:outline-none focus:border-[#0a2613] bg-white"
+                                onValueChange={(val) => handleArrayChange("stats", i, "iconName", val)}
                               >
-                                <option value="Users">Users</option>
-                                <option value="Award">Award</option>
-                                <option value="TrendingUp">TrendingUp</option>
-                                <option value="ShieldCheck">ShieldCheck</option>
-                                <option value="Leaf">Leaf</option>
-                                <option value="Sprout">Sprout</option>
-                              </select>
+                                <SelectTrigger className="h-9 w-full rounded-lg border-gray-200 px-3 text-xs focus:border-[#0a2613]">
+                                  <SelectValue placeholder="Icon" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectGroup>
+                                    <SelectItem value="Users">Users</SelectItem>
+                                    <SelectItem value="Award">Award</SelectItem>
+                                    <SelectItem value="TrendingUp">TrendingUp</SelectItem>
+                                    <SelectItem value="ShieldCheck">ShieldCheck</SelectItem>
+                                    <SelectItem value="Leaf">Leaf</SelectItem>
+                                    <SelectItem value="Sprout">Sprout</SelectItem>
+                                  </SelectGroup>
+                                </SelectContent>
+                              </Select>
                             </div>
                             <button
                               onClick={() => removeArrayItem("stats", i)}
@@ -704,16 +718,22 @@ export default function PageCms() {
                               </div>
                               <div className="w-1/4">
                                 <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1">Icon</label>
-                                <select
+                                <Select
                                   value={val.iconName}
-                                  onChange={(e) => handleArrayChange("values", i, "iconName", e.target.value)}
-                                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs focus:outline-none"
+                                  onValueChange={(v) => handleArrayChange("values", i, "iconName", v)}
                                 >
-                                  <option value="ShieldCheck">ShieldCheck</option>
-                                  <option value="Users">Users</option>
-                                  <option value="Leaf">Leaf</option>
-                                  <option value="Award">Award</option>
-                                </select>
+                                  <SelectTrigger className="h-9 w-full rounded-lg border-gray-200 px-3 text-xs">
+                                    <SelectValue placeholder="Icon" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectGroup>
+                                      <SelectItem value="ShieldCheck">ShieldCheck</SelectItem>
+                                      <SelectItem value="Users">Users</SelectItem>
+                                      <SelectItem value="Leaf">Leaf</SelectItem>
+                                      <SelectItem value="Award">Award</SelectItem>
+                                    </SelectGroup>
+                                  </SelectContent>
+                                </Select>
                               </div>
                               <button
                                 onClick={() => removeArrayItem("values", i)}
@@ -937,15 +957,21 @@ export default function PageCms() {
                                 </div>
                                 <div className="w-1/4">
                                   <label className="block text-[10px] font-bold uppercase text-gray-400">Icon</label>
-                                  <select
+                                  <Select
                                     value={pillar.iconName}
-                                    onChange={(e) => handleArrayChange("pillarsSection.pillars", i, "iconName", e.target.value)}
-                                    className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs bg-white"
+                                    onValueChange={(v) => handleArrayChange("pillarsSection.pillars", i, "iconName", v)}
                                   >
-                                    <option value="Zap">Zap (Lightning)</option>
-                                    <option value="ShieldCheck">ShieldCheck</option>
-                                    <option value="TrendingUp">TrendingUp</option>
-                                  </select>
+                                    <SelectTrigger className="h-8 w-full rounded-lg border-gray-200 px-3 text-xs">
+                                      <SelectValue placeholder="Icon" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectGroup>
+                                        <SelectItem value="Zap">Zap (Lightning)</SelectItem>
+                                        <SelectItem value="ShieldCheck">ShieldCheck</SelectItem>
+                                        <SelectItem value="TrendingUp">TrendingUp</SelectItem>
+                                      </SelectGroup>
+                                    </SelectContent>
+                                  </Select>
                                 </div>
                               </div>
                               <div>
@@ -1406,16 +1432,22 @@ export default function PageCms() {
                                 </div>
                                 <div className="w-1/3">
                                   <label className="block text-[10px] font-bold uppercase text-gray-400">Icon</label>
-                                  <select
+                                  <Select
                                     value={serv.iconName}
-                                    onChange={(e) => handleArrayChange("servicesSection.services", i, "iconName", e.target.value)}
-                                    className="w-full rounded border px-2 py-1 text-xs bg-white"
+                                    onValueChange={(v) => handleArrayChange("servicesSection.services", i, "iconName", v)}
                                   >
-                                    <option value="Beaker">Beaker</option>
-                                    <option value="Sprout">Sprout</option>
-                                    <option value="Bug">Bug</option>
-                                    <option value="Scissors">Scissors</option>
-                                  </select>
+                                    <SelectTrigger className="h-8 w-full rounded border-gray-200 px-2 text-xs">
+                                      <SelectValue placeholder="Icon" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectGroup>
+                                        <SelectItem value="Beaker">Beaker</SelectItem>
+                                        <SelectItem value="Sprout">Sprout</SelectItem>
+                                        <SelectItem value="Bug">Bug</SelectItem>
+                                        <SelectItem value="Scissors">Scissors</SelectItem>
+                                      </SelectGroup>
+                                    </SelectContent>
+                                  </Select>
                                 </div>
                               </div>
                               <div>

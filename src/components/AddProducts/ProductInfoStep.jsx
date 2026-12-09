@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { getAllCategories } from "../../api/categoryApi";
 import CreateCategoryModal from "../molecules/CreateCategoryModal";
 import axios from "axios";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 
 const LANGUAGES = [
   { code: "en", label: "English", apiCode: "en-t-i0-und" },
@@ -168,18 +175,24 @@ const ProductInfoStep = ({
             </label>
           </div>
           <div className="flex-1 w-full relative">
-            <select
-              value={category}
-              onChange={handleCategoryChange}
-              className="h-10 w-full rounded-md border px-3 py-2 pr-8"
+            <Select
+              value={category || undefined}
+              onValueChange={(value) => handleCategoryChange({ target: { value } })}
             >
-              <option value="">Select a Category</option>
-              {Array.isArray(categories) && categories.map((cat) => (
-                <option key={cat._id} value={cat._id}>
-                  {cat.name.en || "Unnamed"}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="h-10 w-full rounded-md border-gray-300">
+                <SelectValue placeholder="Select a Category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {Array.isArray(categories) &&
+                    categories.map((cat) => (
+                      <SelectItem key={cat._id} value={cat._id}>
+                        {cat.name.en || "Unnamed"}
+                      </SelectItem>
+                    ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

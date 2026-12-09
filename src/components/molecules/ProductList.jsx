@@ -9,12 +9,16 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useEffect, useMemo, useState } from "react";
-import * as XLSX from "xlsx";
-import { saveAs } from "file-saver";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { useNavigate } from "react-router-dom";
 import { getAllProducts, deleteProduct } from "../../api/productApi";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 
 // 🔹 Small component to handle auto-rotating product images
 function ProductImageSlider({ images, title }) {
@@ -57,7 +61,6 @@ export default function ProductList() {
       try {
         const productResponse = await getAllProducts();
         const products = productResponse.data;
-        console.log("Fetched products:", products);
         setProducts(products);
       } catch (error) {
         console.error("Failed to fetch products", error);
@@ -91,46 +94,71 @@ export default function ProductList() {
   }, [search, statusFilter, categoryFilter, products]);
 
   // ✅ Export filtered data to Excel
-  const exportToExcel = () => {
-    const data = filteredProducts.map((p) => ({
-      ID: p.productId || p._id,
-      Name: typeof p.name === "object" ? (p.name?.en || "Product") : (p.name || "Product"),
-      Category: p.category?.name?.en || p.category?.name || "N/A",
-      Stock: p.stock !== undefined ? p.stock : "N/A",
-      Price:
-        p.weightOptions?.find((w) => w.weight === 1000)?.price ||
-        p.weightOptions?.[0]?.price ||
-        "N/A",
-      Status: p.status,
-    }));
-    const worksheet = XLSX.utils.json_to_sheet(data);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Products");
-    const excelBuffer = XLSX.write(workbook, {
-      bookType: "xlsx",
-      type: "array",
-    });
-    const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
-    saveAs(blob, "products.xlsx");
+  const exportToExcel = async () => {
+    try {
+      const { default: writeXlsxFile } = await import("write-excel-file/browser");
+      const headerRow = ["ID", "Name", "Category", "Stock", "Price", "Status"].map((col) => ({
+        value: col,
+        fontWeight: "bold",
+        type: String,
+      }));
+
+      const dataRows = filteredProducts.map((p) => {
+        const priceVal =
+          p.weightOptions?.find((w) => w.weight === 1000)?.price ??
+          p.weightOptions?.[0]?.price;
+        return [
+          { value: String(p.productId || p._id || ""), type: String },
+          {
+            value: String(
+              typeof p.name === "object" ? p.name?.en || "Product" : p.name || "Product"
+            ),
+            type: String,
+          },
+          { value: String(p.category?.name?.en || p.category?.name || "N/A"), type: String },
+          p.stock !== undefined
+            ? { value: Number(p.stock), type: Number }
+            : { value: "N/A", type: String },
+          priceVal !== undefined && priceVal !== null
+            ? { value: Number(priceVal), type: Number }
+            : { value: "N/A", type: String },
+          { value: String(p.status || "N/A"), type: String },
+        ];
+      });
+
+      await writeXlsxFile([headerRow, ...dataRows], { sheet: "Products" }).toFile("products.xlsx");
+    } catch (err) {
+      console.error("Excel export failed:", err);
+      toast.error("Failed to export Excel file");
+    }
   };
 
   // ✅ Export filtered data to PDF
-  const exportToPDF = () => {
-    const doc = new jsPDF();
-    autoTable(doc, {
-      head: [["ID", "Name", "Category", "Stock", "Price", "Status"]],
-      body: filteredProducts.map((p) => [
-        p.productId || p._id,
-        typeof p.name === "object" ? (p.name?.en || "Product") : (p.name || "Product"),
-        p.category?.name?.en || p.category?.name || "N/A",
-        p.stock !== undefined ? p.stock : "N/A",
-        p.weightOptions?.find((w) => w.weight === 1000)?.price ||
-          p.weightOptions?.[0]?.price ||
-          "N/A",
-        p.status,
-      ]),
-    });
-    doc.save("products.pdf");
+  const exportToPDF = async () => {
+    try {
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable"),
+      ]);
+      const doc = new jsPDF();
+      autoTable(doc, {
+        head: [["ID", "Name", "Category", "Stock", "Price", "Status"]],
+        body: filteredProducts.map((p) => [
+          p.productId || p._id,
+          typeof p.name === "object" ? (p.name?.en || "Product") : (p.name || "Product"),
+          p.category?.name?.en || p.category?.name || "N/A",
+          p.stock !== undefined ? p.stock : "N/A",
+          p.weightOptions?.find((w) => w.weight === 1000)?.price ||
+            p.weightOptions?.[0]?.price ||
+            "N/A",
+          p.status,
+        ]),
+      });
+      doc.save("products.pdf");
+    } catch (err) {
+      console.error("PDF export failed:", err);
+      toast.error("Failed to export PDF file");
+    }
   };
 
   // ✅ Edit
@@ -251,35 +279,47 @@ export default function ProductList() {
       {/* Filters */}
       {(showMobileFilters || window.innerWidth >= 640) && (
         <div className="sticky top-[26px] sm:top-[-12px] z-10 bg-white px-3 py-3 flex flex-wrap gap-3 rounded-lg mb-4 sm:flex">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 rounded border px-3 text-sm focus:ring-indigo-500"
+          <Select
+            value={statusFilter || "all"}
+            onValueChange={(val) => setStatusFilter(val === "all" ? "" : val)}
           >
-            <option value="">All Statuses</option>
-            <option>Active</option>
-            <option>Inactive</option>
-          </select>
+            <SelectTrigger className="h-9 w-[150px] rounded-md text-sm">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="Active">Active</SelectItem>
+                <SelectItem value="Inactive">Inactive</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-9 rounded border px-3 text-sm focus:ring-indigo-500"
+          <Select
+            value={categoryFilter || "all"}
+            onValueChange={(val) => setCategoryFilter(val === "all" ? "" : val)}
           >
-            <option value="">All Categories</option>
-            {[
-              ...new Map(
-                products.map((p) => [p.category?._id, p.category])
-              ).values(),
-            ].map(
-              (cat) =>
-                cat && (
-                  <option key={cat._id} value={cat._id}>
-                    {cat.name?.en}
-                  </option>
-                )
-            )}
-          </select>
+            <SelectTrigger className="h-9 w-[180px] rounded-md text-sm">
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All Categories</SelectItem>
+                {[
+                  ...new Map(
+                    products.map((p) => [p.category?._id, p.category])
+                  ).values(),
+                ].map(
+                  (cat) =>
+                    cat && (
+                      <SelectItem key={cat._id} value={cat._id}>
+                        {cat.name?.en}
+                      </SelectItem>
+                    )
+                )}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
       )}
 

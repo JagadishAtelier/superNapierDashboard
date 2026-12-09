@@ -9,6 +9,7 @@ import {
 } from "../api/categoryApi";
 import { uploadToCloudinary } from "../api/imageUpload";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 
 export default function CategoryPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -91,7 +92,7 @@ export default function CategoryPage() {
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
       console.error("Failed to delete category", error);
-      alert("Failed to delete category. Please try again.");
+      toast.error("Failed to delete category. Please try again.");
     }
   };
 
@@ -105,7 +106,7 @@ export default function CategoryPage() {
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (err) {
       console.error("Failed to create category", err);
-      alert("Failed to create category. Please try again.");
+      toast.error("Failed to create category. Please try again.");
     }
   };
 

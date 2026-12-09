@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getOrderById, updateOrderStatus, verifyOrderPayment } from "../../api/ordersApi";
+import { getOrderById, updateOrderStatus, updateOrderPaymentStatus } from "../../api/ordersApi";
 import { getProductById } from "../../api/productApi";
 import { ArrowLeft, Check, Pencil, X, ShieldCheck, Loader2 } from "lucide-react"; 
 import { motion, AnimatePresence } from "framer-motion";
@@ -14,6 +14,14 @@ import markerIconUrl from "leaflet/dist/images/marker-icon.png";
 import markerRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
 import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
 import toast from "react-hot-toast";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 
 L.Icon.Default.mergeOptions({
   iconUrl: markerIconUrl,
@@ -89,6 +97,9 @@ export default function OrderDetailsPage() {
   const [productsData, setProductsData] = useState({});
   const mountedRef = useRef(true);
   const [isEditing, setIsEditing] = useState(false);
+  const [draftStatus, setDraftStatus] = useState("");
+  const [isEditingPayment, setIsEditingPayment] = useState(false);
+  const [draftPaymentStatus, setDraftPaymentStatus] = useState("");
   // UI
   const [showMiniMap, setShowMiniMap] = useState(false);
   const [isClient, setIsClient] = useState(false); // render maps only client-side
@@ -111,6 +122,8 @@ export default function OrderDetailsPage() {
         const orderData = res.data.data;
         if (!mountedRef.current) return;
         setOrder(orderData);
+        setDraftStatus(orderData.status || "pending");
+        setDraftPaymentStatus(orderData.paymentStatus || "pending");
 
         const needsFetch = orderData.products.some(
           (p) => !p.productId?.image && !p.productId?.images
@@ -184,44 +197,63 @@ export default function OrderDetailsPage() {
   const handleUpdate = async () => {
     try {
       setOrder((prev) => ({ ...prev, _updating: true }));
-      await updateOrderStatus(order._id, order.status);
+      const res = await updateOrderStatus(order._id, draftStatus);
+      const updated = res.data?.data;
+      setOrder((prev) => ({
+        ...prev,
+        status: updated?.status || draftStatus,
+        deliveredAt: updated?.deliveredAt ?? prev.deliveredAt,
+        cancelledAt: updated?.cancelledAt ?? prev.cancelledAt,
+      }));
       toast.success("Order status updated successfully!");
       setIsEditing(false);
     } catch (err) {
       console.error("Failed to update order status:", err);
-      toast.error("Failed to update order status");
+      toast.error(err.response?.data?.message || "Failed to update order status");
     } finally {
       setOrder((prev) => ({ ...prev, _updating: false }));
     }
   };
 
-  const handleVerifyPayment = async () => {
-    if (!window.confirm("Are you sure you want to mark this payment as VERIFIED?")) return;
-    
+  const handlePaymentStatusUpdate = async (targetStatus, requireConfirm = false) => {
+    if (requireConfirm && !window.confirm(`Are you sure you want to mark this payment as ${targetStatus.toUpperCase()}?`)) {
+      return false;
+    }
+
     try {
-      setOrder(prev => ({ ...prev, _verifying: true }));
-      const res = await verifyOrderPayment(order._id, {
-        paymentDate: new Date().toISOString()
-      });
-      
-      if (res.data.success) {
-        const updatedOrder = res.data.data || {};
-        setOrder(prev => ({
-          ...prev,
-          paymentStatus: updatedOrder.paymentStatus || 'paid',
-          paymentDate: updatedOrder.paymentDate || new Date().toISOString(),
-          paymentVerifiedAt: updatedOrder.paymentVerifiedAt || new Date().toISOString(),
-          status: updatedOrder.status || prev.status,
-        }));
-        toast.success("Payment verified successfully!");
+      setOrder((prev) => ({ ...prev, _verifying: true }));
+      const payload = targetStatus === "paid" ? { paymentDate: new Date().toISOString() } : {};
+      const res = await updateOrderPaymentStatus(order._id, targetStatus, payload);
+      const updatedOrder = res.data?.data;
+
+      if (!res.data?.success || !updatedOrder || updatedOrder.paymentStatus !== targetStatus) {
+        throw new Error(res.data?.message || "Payment status was not persisted by the server");
       }
+
+      setOrder((prev) => ({
+        ...prev,
+        paymentStatus: updatedOrder.paymentStatus,
+        paymentDate: updatedOrder.paymentDate ?? prev.paymentDate,
+        paymentVerifiedAt: updatedOrder.paymentVerifiedAt ?? prev.paymentVerifiedAt,
+        status: updatedOrder.status || prev.status,
+      }));
+      setDraftPaymentStatus(updatedOrder.paymentStatus);
+      if (updatedOrder.status) {
+        setDraftStatus(updatedOrder.status);
+      }
+      setIsEditingPayment(false);
+      toast.success(`Payment status updated to ${updatedOrder.paymentStatus.replace("_", " ")}!`);
+      return true;
     } catch (err) {
-      console.error("Verification failed:", err);
-      toast.error(err.response?.data?.message || "Failed to verify payment");
+      console.error("Payment status update failed:", err);
+      toast.error(err.response?.data?.message || err.message || "Failed to update payment status");
+      return false;
     } finally {
-      setOrder(prev => ({ ...prev, _verifying: false }));
+      setOrder((prev) => ({ ...prev, _verifying: false }));
     }
   };
+
+  const handleVerifyPayment = () => handlePaymentStatusUpdate("paid", true);
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-10">
@@ -279,8 +311,8 @@ export default function OrderDetailsPage() {
                            {(order.paymentStatus === 'awaiting_verification' || order.paymentStatus === 'pending') && (
                                <button 
                                    onClick={async () => {
-                                       await handleVerifyPayment();
-                                       setShowImageModal(false); // Auto-close modal on success
+                                       const ok = await handleVerifyPayment();
+                                       if (ok) setShowImageModal(false); // Auto-close modal only when persisted
                                    }}
                                    disabled={order._verifying}
                                    className="px-6 py-3 bg-green-600 text-white rounded-2xl font-black text-sm hover:bg-green-700 transition-all shadow-xl shadow-green-900/20 flex items-center gap-2 whitespace-nowrap"
@@ -456,12 +488,69 @@ export default function OrderDetailsPage() {
                     <span className="font-medium text-gray-400">Method:</span>{" "}
                     <span className="font-bold text-indigo-600">{order.paymentMethod}</span>
                 </p>
-                <p className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                     <span className="font-medium text-gray-400">Status:</span>{" "}
-                    <span className={`font-bold capitalize ${order.paymentStatus === 'paid' ? 'text-green-600' : 'text-orange-500'}`}>
-                        {order.paymentStatus?.replace('_', ' ')}
+                    <span
+                      className={`font-bold capitalize ${
+                        order.paymentStatus === "paid"
+                          ? "text-green-600"
+                          : order.paymentStatus === "failed"
+                          ? "text-red-600"
+                          : order.paymentStatus === "refunded"
+                          ? "text-purple-600"
+                          : "text-orange-500"
+                      }`}
+                    >
+                        {order.paymentStatus?.replace("_", " ")}
                     </span>
-                </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftPaymentStatus(order.paymentStatus || "pending");
+                        setIsEditingPayment((prev) => !prev);
+                      }}
+                      className="text-gray-500 hover:text-gray-700 transition"
+                      title="Edit payment status"
+                    >
+                      <Pencil size={15} />
+                    </button>
+                </div>
+
+                {isEditingPayment && (
+                  <div className="flex gap-2 items-center pt-1 pb-2">
+                    <Select
+                      value={draftPaymentStatus}
+                      onValueChange={setDraftPaymentStatus}
+                    >
+                      <SelectTrigger className="h-9 flex-1 rounded-lg text-sm focus:border-green-500 focus:ring-green-500/20">
+                        <SelectValue placeholder="Payment status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="awaiting_verification">Awaiting Verification</SelectItem>
+                          <SelectItem value="paid">Paid</SelectItem>
+                          <SelectItem value="failed">Failed</SelectItem>
+                          <SelectItem value="refunded">Refunded</SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    <button
+                      type="button"
+                      onClick={() => handlePaymentStatusUpdate(draftPaymentStatus, false)}
+                      disabled={order._verifying || draftPaymentStatus === order.paymentStatus}
+                      className="px-3 py-1.5 rounded-lg text-sm text-white bg-green-600 hover:bg-green-700 disabled:bg-green-300 disabled:cursor-not-allowed flex items-center gap-1"
+                    >
+                      {order._verifying ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <>
+                          <Check size={14} /> Save
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
                 <p>
                     <span className="font-medium text-gray-400">Ordered On:</span>{" "}
                     <span className="font-medium text-gray-800">{new Date(order.createdAt).toLocaleString()}</span>
@@ -614,13 +703,13 @@ export default function OrderDetailsPage() {
                   </span>
                   <span
                     className={`px-3 py-1 rounded-full font-bold capitalize text-sm transition-colors duration-200 ${
-                      order.status === "Pending"
+                      order.status?.toLowerCase() === "pending"
                         ? "bg-yellow-100 text-yellow-800"
-                        : order.status === "Processing"
+                        : order.status?.toLowerCase() === "processing"
                         ? "bg-blue-100 text-blue-800"
-                        : order.status === "Shipped"
+                        : order.status?.toLowerCase() === "shipped"
                         ? "bg-indigo-100 text-indigo-800"
-                        : order.status === "Delivered"
+                        : order.status?.toLowerCase() === "delivered"
                         ? "bg-green-100 text-green-800"
                         : "bg-red-100 text-red-800"
                     }`}
@@ -630,7 +719,10 @@ export default function OrderDetailsPage() {
 
                   {/* Edit icon */}
                   <button
-                    onClick={() => setIsEditing(!isEditing)}
+                    onClick={() => {
+                      setDraftStatus(order.status || "pending");
+                      setIsEditing(!isEditing);
+                    }}
                     className="text-gray-500 hover:text-gray-700 transition"
                     title="Edit status"
                   >
@@ -647,22 +739,23 @@ export default function OrderDetailsPage() {
                   }`}
                 >
                   <div className="flex gap-2 items-center">
-                    <select
-                      value={order.status}
-                      onChange={(e) =>
-                        setOrder((prev) => ({
-                          ...prev,
-                          status: e.target.value,
-                        }))
-                      }
-                      className="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    <Select
+                      value={draftStatus}
+                      onValueChange={setDraftStatus}
                     >
-                      <option value="pending">Pending</option>
-                      <option value="Processing">Processing</option>
-                      <option value="shipped">Shipped</option>
-                      <option value="delivered">Delivered</option>
-                      <option value="cancelled">Cancelled</option>
-                    </select>
+                      <SelectTrigger className="h-9 flex-1 rounded-lg text-sm">
+                        <SelectValue placeholder="Order status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="Processing">Processing</SelectItem>
+                          <SelectItem value="shipped">Shipped</SelectItem>
+                          <SelectItem value="delivered">Delivered</SelectItem>
+                          <SelectItem value="cancelled">Cancelled</SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
 
                     <button
                       onClick={handleUpdate}

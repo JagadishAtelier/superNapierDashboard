@@ -2,15 +2,18 @@ import api from "./authApi";
 
 const BASE_PATH = "/payment";
 
-// ✅ Get all payments (authenticated admin)
-export const getPayments = async () => {
-  const res = await api.get(`${BASE_PATH}/list`);
+// ✅ Get all payments (authenticated admin, optional pagination/date params)
+export const getPayments = async (params = {}) => {
+  const res = await api.get(`${BASE_PATH}/list`, { params });
   return res.data;
 };
 
-// ✅ Refund a payment (authenticated admin)
-export const refundPayment = async (paymentId) => {
-  const res = await api.post(`${BASE_PATH}/refund`, { payment_id: paymentId });
+// ✅ Refund a payment (authenticated admin, also syncs linked order)
+export const refundPayment = async (paymentId, orderId = null) => {
+  const res = await api.post(`${BASE_PATH}/refund`, {
+    payment_id: paymentId,
+    ...(orderId ? { order_id: orderId } : {}),
+  });
   return res.data;
 };
 

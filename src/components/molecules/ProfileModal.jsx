@@ -3,7 +3,7 @@ import { User, LogOut, X, Download } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 
-export default function ProfileModal({ open, onClose }) {
+export default function ProfileModal({ open, onClose, adminUser = null }) {
   const modalRef = useRef();
   const navigate = useNavigate();
   const [canInstall, setCanInstall] = useState(false);
@@ -35,8 +35,9 @@ export default function ProfileModal({ open, onClose }) {
 
   const handleLogout = () => {
     localStorage.removeItem("token");
+    onClose();
     toast.success("You have been logged out");
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   useEffect(() => {
@@ -70,9 +71,13 @@ export default function ProfileModal({ open, onClose }) {
               alt="Admin"
               className="w-10 h-10 rounded-full object-cover"
             />
-            <div>
-              <p className="font-semibold text-sm">Admin Name</p>
-              <p className="text-xs text-gray-500">admin@example.com</p>
+            <div className="min-w-0">
+              <p className="font-semibold text-sm truncate">
+                {adminUser?.name || "Administrator"}
+              </p>
+              <p className="text-xs text-gray-500 truncate">
+                {adminUser?.email || "Admin Portal"}
+              </p>
             </div>
           </div>
           <button onClick={onClose}>
@@ -83,7 +88,10 @@ export default function ProfileModal({ open, onClose }) {
         <ul className="text-sm divide-y divide-gray-100">
           <li
             className="flex items-center gap-2 py-2 px-1 cursor-pointer hover:text-blue-600"
-            onClick={() => navigate("/profile")}
+            onClick={() => {
+              onClose();
+              navigate("/profile");
+            }}
           >
             <User className="w-4 h-4" /> Profile
           </li>

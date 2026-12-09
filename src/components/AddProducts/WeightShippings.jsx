@@ -1,6 +1,13 @@
 // WeightShippings.jsx
-import { ChevronDown } from "lucide-react";
 import React from "react";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 
 const WeightShippings = ({
   weightOptions = [],
@@ -119,18 +126,25 @@ const WeightShippings = ({
               />
 
               {/* Unit */}
-              <select
-                value={opt.unit || ""}
-                onChange={(e) => updateWeight(opt._id, "unit", e.target.value)}
-                className={`h-10 rounded-md border px-3 ${colClass}`}
-              >
-                <option value="">Select unit</option>
-                {unitList.map((u) => (
-                  <option key={u.value} value={u.value}>
-                    {u.label}
-                  </option>
-                ))}
-              </select>
+              <div className={colClass}>
+                <Select
+                  value={opt.unit || undefined}
+                  onValueChange={(val) => updateWeight(opt._id, "unit", val)}
+                >
+                  <SelectTrigger className="h-10 w-full rounded-md border-gray-300">
+                    <SelectValue placeholder="Select unit" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {unitList.map((u) => (
+                        <SelectItem key={u.value} value={u.value}>
+                          {u.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
 
               {/* Per Piece Price */}
               {hasPieceUnit && (

@@ -14,14 +14,18 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useMemo, useEffect } from "react";
-import * as XLSX from "xlsx";
-import { saveAs } from "file-saver";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { getOrders } from "../../api/ordersApi";
 import { assignAwb, trackShipment, getLabel } from "../../api/shiprocketApi";
 import { toast } from "react-hot-toast";
 import OrderDetailsModal from "./OrderDetailsModal";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 
 export default function TransactionList() {
   const navigate = useNavigate();
@@ -69,8 +73,11 @@ export default function TransactionList() {
   const trackShipmentHandler = async (orderId) => {
     try {
       const res = await trackShipment(orderId);
-      toast.success("Tracking details loaded");
-      alert(`Tracking details: ${JSON.stringify(res.data)}`);
+      const statusText =
+        res.data?.tracking_data?.shipment_track?.[0]?.current_status ||
+        res.data?.message ||
+        "Tracking details loaded";
+      toast.success(statusText);
     } catch (err) {
       console.error(err);
       toast.error("Failed to track shipment");
@@ -192,63 +199,90 @@ export default function TransactionList() {
     return pages;
   };
 
-  const exportToExcel = () => {
-    const data = filteredTransactions.map((txn) => ({
-      Invoice: txn.orderId || txn.id,
-      Buyer: txn.buyer?.name || txn.buyerDetails?.name || "N/A",
-      Email: txn.buyer?.email || txn.buyerDetails?.email || "N/A",
-      Location: txn.location || "N/A",
-      Status: txn.status || "N/A",
-      PaymentMethod: txn.paymentMethod || "N/A",
-      PaymentDate: txn.paymentDate ? new Date(txn.paymentDate).toLocaleDateString() : (txn.createdAt ? new Date(txn.createdAt).toLocaleDateString() : "N/A"),
-      Total: txn.finalAmount || txn.total || 0,
-    }));
+  const exportToExcel = async () => {
+    try {
+      const { default: writeXlsxFile } = await import("write-excel-file/browser");
+      const headerRow = [
+        "Invoice",
+        "Buyer",
+        "Email",
+        "Location",
+        "Status",
+        "PaymentMethod",
+        "PaymentStatus",
+        "PaymentDate",
+        "Total",
+      ].map((col) => ({ value: col, fontWeight: "bold", type: String }));
 
-    const worksheet = XLSX.utils.json_to_sheet(data);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Transactions");
-    const excelBuffer = XLSX.write(workbook, {
-      bookType: "xlsx",
-      type: "array",
-    });
-    const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
-    saveAs(blob, "transactions.xlsx");
+      const dataRows = filteredTransactions.map((txn) => [
+        { value: String(txn.orderId || txn.id || ""), type: String },
+        { value: String(txn.buyer?.name || txn.buyerDetails?.name || "N/A"), type: String },
+        { value: String(txn.buyer?.email || txn.buyerDetails?.email || "N/A"), type: String },
+        { value: String(txn.location || "N/A"), type: String },
+        { value: String(txn.status || "N/A"), type: String },
+        { value: String(txn.paymentMethod || "N/A"), type: String },
+        { value: String(txn.paymentStatus || "N/A"), type: String },
+        {
+          value: txn.paymentDate
+            ? new Date(txn.paymentDate).toLocaleDateString()
+            : txn.createdAt
+            ? new Date(txn.createdAt).toLocaleDateString()
+            : "N/A",
+          type: String,
+        },
+        { value: Number(txn.finalAmount || txn.total || 0), type: Number },
+      ]);
+
+      await writeXlsxFile([headerRow, ...dataRows], { sheet: "Transactions" }).toFile("transactions.xlsx");
+    } catch (err) {
+      console.error("Excel export failed:", err);
+      toast.error("Failed to export Excel file");
+    }
   };
 
-  const exportToPDF = () => {
-    const doc = new jsPDF();
-    const tableColumn = [
-      "Order Id",
-      "Buyer Name",
-      "Email",
-      "Location",
-      "Status",
-      "Payment",
-      "Amount",
-    ];
-    const tableRows = [];
-
-    filteredTransactions.forEach((txn) => {
-      tableRows.push([
-        txn.orderId || txn.id,
-        txn.buyer?.name || txn.buyerDetails?.name || "N/A",
-        txn.buyer?.email || txn.buyerDetails?.email || "N/A",
-        txn.location || "N/A",
-        txn.status || "N/A",
-        `${txn.paymentMethod || ""} (${txn.paymentDate ? new Date(txn.paymentDate).toLocaleDateString() : (txn.createdAt ? new Date(txn.createdAt).toLocaleDateString() : "")})`,
-        `₹${txn.finalAmount || txn.total || 0}`,
+  const exportToPDF = async () => {
+    try {
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable"),
       ]);
-    });
+      const doc = new jsPDF();
+      const tableColumn = [
+        "Order Id",
+        "Buyer Name",
+        "Email",
+        "Location",
+        "Status",
+        "Payment",
+        "Amount",
+      ];
+      const tableRows = [];
 
-    doc.text("Transaction Report", 14, 15);
-    autoTable(doc, {
-      head: [tableColumn],
-      body: tableRows,
-      startY: 20,
-      styles: { fontSize: 9 },
-    });
+      filteredTransactions.forEach((txn) => {
+        tableRows.push([
+          txn.orderId || txn.id,
+          txn.buyer?.name || txn.buyerDetails?.name || "N/A",
+          txn.buyer?.email || txn.buyerDetails?.email || "N/A",
+          txn.location || "N/A",
+          txn.status || "N/A",
+          `${txn.paymentMethod || ""} (${txn.paymentDate ? new Date(txn.paymentDate).toLocaleDateString() : (txn.createdAt ? new Date(txn.createdAt).toLocaleDateString() : "")})`,
+          `₹${txn.finalAmount || txn.total || 0}`,
+        ]);
+      });
 
-    doc.save("transactions.pdf");
+      doc.text("Transaction Report", 14, 15);
+      autoTable(doc, {
+        head: [tableColumn],
+        body: tableRows,
+        startY: 20,
+        styles: { fontSize: 9 },
+      });
+
+      doc.save("transactions.pdf");
+    } catch (err) {
+      console.error("PDF export failed:", err);
+      toast.error("Failed to export PDF file");
+    }
   };
 
   return (
@@ -275,40 +309,58 @@ export default function TransactionList() {
           </div>
 
           {/* Status filter dropdown */}
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-10 rounded-md border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+          <Select
+            value={statusFilter || "all"}
+            onValueChange={(val) => setStatusFilter(val === "all" ? "" : val)}
           >
-            <option value="">All Statuses</option>
-            <option value="pending">Pending</option>
-            <option value="Processing">Processing</option>
-            <option value="shipped">Shipped</option>
-            <option value="delivered">Delivered</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
+            <SelectTrigger className="h-10 w-[150px] rounded-md text-sm">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="pending">Pending</SelectItem>
+                <SelectItem value="Processing">Processing</SelectItem>
+                <SelectItem value="shipped">Shipped</SelectItem>
+                <SelectItem value="delivered">Delivered</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
           {/* Payment Method filter dropdown */}
-          <select
-            value={paymentFilter}
-            onChange={(e) => setPaymentFilter(e.target.value)}
-            className="h-10 rounded-md border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+          <Select
+            value={paymentFilter || "all"}
+            onValueChange={(val) => setPaymentFilter(val === "all" ? "" : val)}
           >
-            <option value="">All Payments</option>
-            <option value="online">Razorpay Online</option>
-            <option value="UPI">UPI</option>
-          </select>
+            <SelectTrigger className="h-10 w-[165px] rounded-md text-sm">
+              <SelectValue placeholder="All Payments" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">All Payments</SelectItem>
+                <SelectItem value="online">Razorpay Online</SelectItem>
+                <SelectItem value="UPI">UPI</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
           {/* Price Sort dropdown */}
-          <select
-            value={priceSort}
-            onChange={(e) => setPriceSort(e.target.value)}
-            className="h-10 rounded-md border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+          <Select
+            value={priceSort || "default"}
+            onValueChange={(val) => setPriceSort(val === "default" ? "" : val)}
           >
-            <option value="">Sort by Price</option>
-            <option value="low">Price: Low to High</option>
-            <option value="high">Price: High to Low</option>
-          </select>
+            <SelectTrigger className="h-10 w-[170px] rounded-md text-sm">
+              <SelectValue placeholder="Sort by Price" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="default">Sort by Price</SelectItem>
+                <SelectItem value="low">Price: Low to High</SelectItem>
+                <SelectItem value="high">Price: High to Low</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
           {/* From Date picker */}
           <div className="flex items-center gap-1.5">
@@ -448,7 +500,6 @@ export default function TransactionList() {
                       <button
                         className="text-indigo-600 hover:underline flex items-center gap-1"
                         onClick={() => {
-                          console.log("Selected Order:", txn);
                           navigate(`/orders/${txn._id}`);
                         }}
                       >
@@ -477,19 +528,25 @@ export default function TransactionList() {
             {/* Rows per page selector */}
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <span>Rows per page:</span>
-              <select
-                value={itemsPerPage}
-                onChange={(e) => {
-                  setItemsPerPage(Number(e.target.value));
+              <Select
+                value={String(itemsPerPage)}
+                onValueChange={(val) => {
+                  setItemsPerPage(Number(val));
                   setCurrentPage(1);
                 }}
-                className="h-8 border border-gray-300 rounded px-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
               >
-                <option value="10">10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-              </select>
+                <SelectTrigger className="h-8 w-[74px] rounded px-2 text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="25">25</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="100">100</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Prev/Next buttons */}

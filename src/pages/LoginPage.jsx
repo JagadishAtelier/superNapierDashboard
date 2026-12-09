@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeClosed } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { loginUser } from '../api/authApi'; // adjust path as needed
+import { loginUser } from '../api/authApi';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -18,29 +18,33 @@ export default function LoginPage() {
     setEmailError(isValid ? '' : 'Enter a valid email address');
   };
 
-const handleSubmit = async (e) => {
-  setLoading(true)
-  e.preventDefault();
-  if (emailError) return;
-
-  try {
-    const data = await loginUser({ email, password });
-    localStorage.setItem('token', data.token);
-    console.log(localStorage.setItem('token', data.token))
-
-    if (data.user.role === 'admin') {
-      // toast.success('Logged In Successfully', { duration: 2000 }); 
-      // wait a short moment before navigating (prevents remount issues)
-      setTimeout(() => navigate('/'), 100);
-    } else {
-      toast.error('Access denied. Only admins can access this portal.');
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    if (!isValid) {
+      setEmailTouched(true);
+      setEmailError('Enter a valid email address');
+      return;
     }
-  } catch (err) {
-    toast.error(err.message);
-  } finally {
-    setLoading(false);
-  }
-};
+
+    setLoading(true);
+    try {
+      const data = await loginUser({ email, password });
+
+      if (data?.user?.role === 'admin' && data?.token) {
+        localStorage.setItem('token', data.token);
+        toast.success('Logged in successfully');
+        navigate('/', { replace: true });
+      } else {
+        localStorage.removeItem('token');
+        toast.error('Access denied. Only admins can access this portal.');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Login failed');
+    } finally {
+      setLoading(false);
+    }
+  };
 
 
 
@@ -48,8 +52,8 @@ const handleSubmit = async (e) => {
     <div className="flex min-h-screen">
       {/* Left side image */}
       <div
-        className="hidden md:flex w-1/2 bg-cover bg-center"
-        style={{ backgroundImage: `url('https://cdn.prod.website-files.com/68baae3cb9467566e1b0a61c/698deb2f6d550496da24ae25_hero_2_1%202-p-2000.webp')` }}
+        className="hidden md:flex w-1/2 bg-cover bg-center bg-[#0a2613]"
+        style={{ backgroundImage: `url('/login-side.png')` }}
       ></div>
 
       {/* Right side form */}
@@ -92,13 +96,17 @@ const handleSubmit = async (e) => {
 
             <button
               type="submit"
-              className="w-full bg-[#1b5e20] text-white py-2 rounded-md"
+              disabled={loading}
+              className="w-full bg-[#1b5e20] hover:bg-[#144718] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-md transition-colors"
             >
-             {loading ? "Loging in...": "Login"}
+              {loading ? "Logging in..." : "Login"}
             </button>
 
             <p className="text-center text-sm text-[#280a03]">
-              Forgot your password? <a href="/forgot-password" className="text-[#1b5e20] hover:underline">Reset here</a>
+              Forgot your password?{" "}
+              <Link to="/forgot-password" className="text-[#1b5e20] font-medium hover:underline">
+                Reset here
+              </Link>
             </p>
           </form>
         </div>

@@ -1,30 +1,9 @@
-import axios from "axios";
+import api from "./authApi";
 
-const BASE_URL = `${import.meta.env.VITE_API_URL}/auth`;
+export const fetchUserProfile = () => api.get("/auth/profile");
 
-// Set auth headers helper
-const getAuthHeaders = () => {
-  const token = localStorage.getItem("token");
-  return {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  };
-};
+export const updateUserProfile = (profileData) =>
+  api.put("/auth/profile", profileData);
 
-export const fetchUserProfile = () => {
-  return axios.get(`${BASE_URL}/profile`, getAuthHeaders());
-};
-
-export const updateUserProfile = (profileData) => {
-  return axios.put(`${BASE_URL}/profile`, profileData, getAuthHeaders());
-};
-
-export const changeUserPassword = (currentPassword, newPassword) => {
-  return axios.put(
-    `${BASE_URL}/password`,
-    { currentPassword, newPassword },
-    getAuthHeaders()
-  );
-};
+export const changeUserPassword = (currentPassword, newPassword) =>
+  api.put("/auth/password", { currentPassword, newPassword });

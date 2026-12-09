@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, MapPin, Search, ChevronDown, ChevronUp, Globe, Award, DollarSign, ShoppingBag, Loader2, IndianRupee } from 'lucide-react';
 import { getDistributionMap } from '../api/dashboardApi';
-import ReactDatamaps from 'react-india-states-map';
+import IndiaStatesMap from '../components/IndiaStatesMap';
 import toast from 'react-hot-toast';
 
 export default function DistributionMapPage() {
@@ -49,7 +49,7 @@ export default function DistributionMapPage() {
   const totalOrders = data.reduce((acc, curr) => acc + curr.totalOrders, 0);
   const topState = data.length > 0 ? data[0] : null;
 
-  // Build regionData for react-india-states-map
+  // Build regionData for IndiaStatesMap
   const regionData = {};
   data.forEach(item => {
     regionData[item.state] = {
@@ -229,7 +229,7 @@ export default function DistributionMapPage() {
 
             {/* India Choropleth Map Visualization */}
             <div className="w-full flex-1 flex items-center justify-center relative select-none" style={{ minHeight: '480px' }}>
-              <ReactDatamaps
+              <IndiaStatesMap
                 regionData={regionData}
                 mapLayout={{
                   hoverTitle: "Sales",

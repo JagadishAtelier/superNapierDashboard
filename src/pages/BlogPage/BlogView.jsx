@@ -18,7 +18,6 @@ export default function BlogView() {
     try {
       const res = await getBlogById(id); // API returns { success: true, data: {...} }
       if (res?.success && res.data) {
-        console.log(res.data)
         setBlog(res.data); // Use actual blog object
       } else {
         toast.error("Blog not found");

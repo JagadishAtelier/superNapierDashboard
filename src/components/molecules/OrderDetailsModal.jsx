@@ -1,7 +1,5 @@
 import { useEffect, useState, useRef } from "react";
 import { X } from "lucide-react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import { getProductById } from "../../api/productApi"; // adjust path
@@ -100,7 +98,11 @@ export default function OrderDetailsModal({ open, onClose, order }) {
 
   const pingLatLng = getPingLatLng();
 
-  const exportPDF = () => {
+  const exportPDF = async () => {
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import("jspdf"),
+      import("jspdf-autotable"),
+    ]);
     const doc = new jsPDF();
     let y = 15;
     const leftMargin = 7;

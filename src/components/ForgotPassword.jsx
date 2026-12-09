@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { sendOtp, resetPassword } from '../api/authApi';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 export default function ForgotPassword() {
@@ -13,42 +13,51 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
 
   const handleSendOtp = async () => {
+    if (!email.trim()) {
+      toast.error('Please enter your email address');
+      return;
+    }
     setLoading(true);
     try {
       await sendOtp(email);
       setMessage('OTP sent to your email');
-      toast.success('OTP sent to your email')
+      toast.success('OTP sent to your email');
       setStep(2);
     } catch (err) {
       setMessage(err.message);
-      console.log(err.message);
-      
+      toast.error(err.message || 'Failed to send OTP');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleResetPassword = async () => {
+    if (!otp.trim() || !newPassword.trim()) {
+      toast.error('Please enter OTP and new password');
+      return;
+    }
     setLoading(true);
     try {
       await resetPassword({ email, otp, newPassword });
       setMessage('Password reset successful. You can now log in.');
-      toast.success('Password reset successful. You can now log in.')
-      navigate('/login')
+      toast.success('Password reset successful. You can now log in.');
       setOtp('');
       setNewPassword('');
+      navigate('/login');
     } catch (err) {
-        console.log(err.message);
       setMessage(err.message);
+      toast.error(err.message || 'Failed to reset password');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
     <div className="flex min-h-screen">
       {/* Left side image */}
       <div
-        className="hidden md:flex w-1/2 bg-cover bg-center"
-        style={{ backgroundImage: `url('https://cdn.prod.website-files.com/68baae3cb9467566e1b0a61c/698deb2f6d550496da24ae25_hero_2_1%202-p-2000.webp')` }}
+        className="hidden md:flex w-1/2 bg-cover bg-center bg-[#0a2613]"
+        style={{ backgroundImage: `url('/login-side.png')` }}
       ></div>
 
       {/* Right side form */}
@@ -84,7 +93,7 @@ export default function ForgotPassword() {
 
               <p className="text-center text-sm text-gray-600 mt-4">
                 Remember your password?{' '}
-                <a href="/login" className="text-[#1b5e20] hover:underline">Login</a>
+                <Link to="/login" className="text-[#1b5e20] hover:underline">Login</Link>
               </p>
             </>
           )}

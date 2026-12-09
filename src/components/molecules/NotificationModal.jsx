@@ -22,17 +22,27 @@ import {
  *  - storageKey (string) optional, defaults to "app_notifications"
  *  - onNavigate (fn) optional, signature: (path: string, notification) => void
  */
+function resolveSocketUrl() {
+  if (import.meta.env.VITE_API_BASE_URL) {
+    return import.meta.env.VITE_API_BASE_URL;
+  }
+  const apiUrl = import.meta.env.VITE_API_URL || "";
+  if (apiUrl.startsWith("http")) {
+    return apiUrl.replace(/\/api\/?$/, "");
+  }
+  return typeof window !== "undefined" ? window.location.origin : "";
+}
+
 export default function NotificationModal({
   open,
   onClose,
-  socketUrl =
-    import.meta.env.VITE_API_BASE_URL ||
-    "https://butchery-backend.onrender.com",
+  socketUrl = resolveSocketUrl(),
   role = "admin",
   userId = null,
   showToast = true,
   storageKey = "app_notifications",
   onNavigate = null,
+  onUnreadChange = null,
 }) {
   const modalRef = useRef();
   const socketRef = useRef(null);
@@ -167,22 +177,22 @@ export default function NotificationModal({
     }
   };
 
+  // Notify parent of unread count changes
+  useEffect(() => {
+    if (typeof onUnreadChange === "function") {
+      onUnreadChange(notifications.filter((n) => !n.read).length);
+    }
+  }, [notifications, onUnreadChange]);
+
   // request Notification permission early
   useEffect(() => {
-    if ("Notification" in window && Notification.permission !== "granted") {
-      Notification.requestPermission().then((perm) => {
-        console.log("Notification permission:", perm);
-      });
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
     }
   }, []);
 
   const showBrowserNotification = (title, message, url) => {
-    if (!("Notification" in window)) {
-      console.log("❌ Notification API not supported in this browser");
-      return;
-    }
-    if (Notification.permission !== "granted") {
-      console.log("❌ Notification not granted");
+    if (!("Notification" in window) || Notification.permission !== "granted") {
       return;
     }
 
@@ -325,9 +335,15 @@ export default function NotificationModal({
     }
   };
 
-  // socket connection (mount only)
+  // socket connection (mount only, authenticated with admin JWT)
   useEffect(() => {
-    const socket = io(socketUrl, { autoConnect: true });
+    const token = localStorage.getItem("token");
+    if (!token || !socketUrl) return;
+
+    const socket = io(socketUrl, {
+      autoConnect: true,
+      auth: { token },
+    });
     socketRef.current = socket;
 
     socket.on("connect", () => {
@@ -360,14 +376,24 @@ export default function NotificationModal({
       }, 1000);
 
       // show browser notification (after small delay)
-      const orderId = data.orderId ?? data._id;
+      const orderDisplayId = data.orderId ?? data._id;
+      const orderRouteId = data._id ?? data.orderId;
       setTimeout(() => {
         showBrowserNotification(
           "🛒 New Order Received!",
-          `Order ${orderId} placed — ₹${data.finalAmount ?? data.total ?? ""}`,
-          `${window.location.origin}/orders/${orderId}`
+          `Order ${orderDisplayId} placed — ₹${data.finalAmount ?? data.total ?? ""}`,
+          `${window.location.origin}/orders/${orderRouteId}`
         );
       }, 500);
+    });
+
+    socket.on("orderUpdated", (data) => {
+      pushNotification({
+        type: "status",
+        title: "Payment / Order updated",
+        message: `Order ${data.orderId ?? data._id} — payment ${data.paymentStatus ?? "updated"}`,
+        meta: data,
+      });
     });
 
     socket.on("newLead", (data) => {

@@ -1,47 +1,40 @@
-import axios from "axios";
+import api from "./authApi";
 
-const BASE_URL = `${import.meta.env.VITE_API_URL}/coupons`;
-
-// ------------------------------
-//  COUPON CRUD APIS
-// ------------------------------
+const BASE_PATH = "/coupons";
 
 // Get all coupons
 export const getAllCoupons = async () => {
-  const res = await axios.get(BASE_URL);
+  const res = await api.get(BASE_PATH);
   return res.data;
 };
 
 // Get coupon by ID
 export const getCouponById = async (couponId) => {
-  const res = await axios.get(`${BASE_URL}/${couponId}`);
+  const res = await api.get(`${BASE_PATH}/${couponId}`);
   return res.data;
 };
 
 // Create coupon
 export const createCoupon = async (couponData) => {
-  const res = await axios.post(BASE_URL, couponData);
+  const res = await api.post(BASE_PATH, couponData);
   return res.data;
 };
 
 // Update coupon
 export const updateCoupon = async (couponId, couponData) => {
-  const res = await axios.put(`${BASE_URL}/${couponId}`, couponData);
+  const res = await api.put(`${BASE_PATH}/${couponId}`, couponData);
   return res.data;
 };
 
 // Delete coupon
 export const deleteCoupon = async (couponId) => {
-  const res = await axios.delete(`${BASE_URL}/${couponId}`);
+  const res = await api.delete(`${BASE_PATH}/${couponId}`);
   return res.data;
 };
 
-// ------------------------------
-// VERIFY COUPON
-// ------------------------------
-
+// Verify coupon
 export const verifyCoupon = async (couponCode) => {
-  const res = await axios.post(`${BASE_URL}/verify`, {
+  const res = await api.post(`${BASE_PATH}/verify`, {
     code: couponCode,
   });
   return res.data;
